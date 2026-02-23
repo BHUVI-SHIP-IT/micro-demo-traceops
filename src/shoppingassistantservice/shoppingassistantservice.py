@@ -15,14 +15,20 @@
 # limitations under the License.
 
 import os
+import time
 
 from google.cloud import secretmanager_v1
 from urllib.parse import unquote
 from langchain_core.messages import HumanMessage
 from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
-from flask import Flask, request
+from flask import Flask, request, g
 
 from langchain_google_alloydb_pg import AlloyDBEngine, AlloyDBVectorStore
+
+# Monitoring imports
+from instrumentation.log_shipper import setup_logging
+from instrumentation.metrics_collector import setup_metrics, metrics_middleware
+from instrumentation.trace_exporter import setup_tracing, trace_request, instrument_flask_app
 
 PROJECT_ID = os.environ["PROJECT_ID"]
 REGION = os.environ["REGION"]
@@ -61,9 +67,25 @@ vectorstore = AlloyDBVectorStore.create_sync(
 
 def create_app():
     app = Flask(__name__)
+    
+    # Initialize monitoring
+    setup_logging(
+        service_name="shoppingassistantservice",
+        logstash_host=os.getenv('LOGSTASH_HOST'),
+        logstash_port=int(os.getenv('LOGSTASH_PORT', '5000'))
+    )
+    setup_metrics(app, service_name="shoppingassistantservice")
+    setup_tracing(
+        service_name="shoppingassistantservice",
+        otlp_endpoint=os.getenv('OTEL_EXPORTER_OTLP_ENDPOINT')
+    )
+    instrument_flask_app(app)
 
     @app.route("/", methods=['POST'])
+    @trace_request
+    @metrics_middleware
     def talkToGemini():
+        start_time = time.time()
         print("Beginning RAG call")
         prompt = request.json['message']
         prompt = unquote(prompt)

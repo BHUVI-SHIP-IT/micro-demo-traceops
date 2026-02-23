@@ -1,0 +1,28 @@
+# Start Docker Service
+sudo systemctl start docker
+
+# Create Kind Cluster (if it doesn't already exist)
+kind create cluster --name online-boutique
+
+
+# Apply Kubernetes Manifests (using public images)
+kubectl apply -f release/kubernetes-manifests.yaml
+
+# Wait for all Deployments to be Available
+# (Repeating this command for each service ensures they are actually ready)
+kubectl wait --for=condition=available --timeout=300s deployment/frontend
+kubectl wait --for=condition=available --timeout=300s deployment/adservice
+kubectl wait --for=condition=available --timeout=300s deployment/cartservice
+kubectl wait --for=condition=available --timeout=300s deployment/checkoutservice
+kubectl wait --for=condition=available --timeout=300s deployment/currencyservice
+kubectl wait --for=condition=available --timeout=300s deployment/emailservice
+kubectl wait --for=condition=available --timeout=300s deployment/loadgenerator
+kubectl wait --for=condition=available --timeout=300s deployment/paymentservice
+kubectl wait --for=condition=available --timeout=300s deployment/productcatalogservice
+kubectl wait --for=condition=available --timeout=300s deployment/recommendationservice
+kubectl wait --for=condition=available --timeout=300s deployment/redis-cart
+kubectl wait --for=condition=available --timeout=300s deployment/shippingservice
+
+# Setup Port Forwarding to Access the App
+# (Runs in background)
+kubectl port-forward svc/frontend-external 8080:80 > /dev/null 2>&1 &

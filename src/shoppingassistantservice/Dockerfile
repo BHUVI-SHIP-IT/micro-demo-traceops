@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-FROM --platform=$BUILDPLATFORM python:3.14.2-slim@sha256:1a3c6dbfd2173971abba880c3cc2ec4643690901f6ad6742d0827bae6cefc925 AS base
+FROM python:3.14.2-slim@sha256:1a3c6dbfd2173971abba880c3cc2ec4643690901f6ad6742d0827bae6cefc925 AS base
 
 FROM base AS builder
 
@@ -27,6 +27,11 @@ RUN pip install -r requirements.txt
 FROM base
 # Enable unbuffered logging
 ENV PYTHONUNBUFFERED=1
+
+# Optional monitoring environment variables:
+# - LOGSTASH_HOST: Logstash server hostname (if not set, console logging only)
+# - LOGSTASH_PORT: Logstash server port (default: 5000)
+# - OTEL_EXPORTER_OTLP_ENDPOINT: OpenTelemetry collector endpoint (default: http://localhost:4317)
 
 # get packages
 WORKDIR /shoppingassistantservice

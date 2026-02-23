@@ -25,6 +25,7 @@ resources:
  - paymentservice.yaml
  - productcatalogservice.yaml
  - recommendationservice.yaml
+ - sample-app.yaml
  - shippingservice.yaml
 # components:
 # - ../kustomize/components/cymbal-branding
